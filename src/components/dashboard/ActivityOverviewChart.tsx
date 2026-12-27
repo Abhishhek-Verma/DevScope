@@ -1,12 +1,11 @@
-
-import { 
+import {
   AreaChart,
   Area,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip as RechartsTooltip,
-  ResponsiveContainer
+  ResponsiveContainer,
 } from "recharts";
 import { ChartContainer } from "@/components/dashboard/ChartContainer";
 
@@ -23,60 +22,83 @@ export function ActivityOverviewChart({ activityData }: ActivityOverviewChartPro
   return (
     <ChartContainer
       title="Weekly Activity Overview"
-      description="Combined GitHub activity showing commits, PRs, and issues"
+      description="Last 12 calendar weeks — contributions, PRs, and issues"
     >
       <div className="h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={activityData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
-            <XAxis dataKey="name" />
-            <YAxis />
-            <RechartsTooltip 
+          <AreaChart data={activityData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+            <defs>
+              <linearGradient id="devscopeCommitsGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.35} />
+                <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.02} />
+              </linearGradient>
+              <linearGradient id="devscopePrsGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.35} />
+                <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.02} />
+              </linearGradient>
+              <linearGradient id="devscopeIssuesGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
+                <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} vertical={false} />
+            <XAxis dataKey="name" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
+            <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
+            <RechartsTooltip
               contentStyle={{
-                borderRadius: "8px",
-                background: "rgba(255, 255, 255, 0.8)",
-                boxShadow: "0 4px 10px rgba(0, 0, 0, 0.1)"
+                borderRadius: "10px",
+                background: "hsl(var(--popover))",
+                color: "hsl(var(--popover-foreground))",
+                border: "1px solid hsl(var(--border))",
+                boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
+                fontSize: "12px",
               }}
             />
-            <Area 
-              type="monotone" 
-              dataKey="commits" 
-              stackId="1" 
-              stroke="#8b5cf6" 
-              fill="#8b5cf6" 
-              animationDuration={1500}
+            <Area
+              type="monotone"
+              dataKey="commits"
+              name="Contributions"
+              stackId="1"
+              stroke="#8b5cf6"
+              strokeWidth={2}
+              fill="url(#devscopeCommitsGrad)"
+              animationDuration={600}
             />
-            <Area 
-              type="monotone" 
-              dataKey="prs" 
-              stackId="1" 
-              stroke="#06b6d4" 
-              fill="#06b6d4" 
-              animationDuration={1500}
+            <Area
+              type="monotone"
+              dataKey="prs"
+              name="Pull Requests"
+              stackId="1"
+              stroke="#06b6d4"
+              strokeWidth={2}
+              fill="url(#devscopePrsGrad)"
+              animationDuration={600}
             />
-            <Area 
-              type="monotone" 
-              dataKey="issues" 
-              stackId="1" 
-              stroke="#10b981" 
-              fill="#10b981" 
-              animationDuration={1500}
+            <Area
+              type="monotone"
+              dataKey="issues"
+              name="Issues"
+              stackId="1"
+              stroke="#10b981"
+              strokeWidth={2}
+              fill="url(#devscopeIssuesGrad)"
+              animationDuration={600}
             />
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <div className="mt-4 flex justify-center gap-4">
-        <div className="flex items-center gap-1">
-          <div className="h-3 w-3 rounded-full bg-[#8b5cf6]"></div>
-          <span className="text-xs">Commits</span>
+      <div className="mt-4 flex flex-wrap justify-center gap-5">
+        <div className="flex items-center gap-1.5">
+          <div className="h-2.5 w-2.5 rounded-full bg-[#8b5cf6]" />
+          <span className="text-xs text-muted-foreground">Contributions</span>
         </div>
-        <div className="flex items-center gap-1">
-          <div className="h-3 w-3 rounded-full bg-[#06b6d4]"></div>
-          <span className="text-xs">Pull Requests</span>
+        <div className="flex items-center gap-1.5">
+          <div className="h-2.5 w-2.5 rounded-full bg-[#06b6d4]" />
+          <span className="text-xs text-muted-foreground">Pull Requests</span>
         </div>
-        <div className="flex items-center gap-1">
-          <div className="h-3 w-3 rounded-full bg-[#10b981]"></div>
-          <span className="text-xs">Issues</span>
+        <div className="flex items-center gap-1.5">
+          <div className="h-2.5 w-2.5 rounded-full bg-[#10b981]" />
+          <span className="text-xs text-muted-foreground">Issues</span>
         </div>
       </div>
     </ChartContainer>

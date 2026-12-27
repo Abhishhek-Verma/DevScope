@@ -1,272 +1,346 @@
 import { Button } from "@/components/ui/button";
 import { Link, Navigate } from "react-router-dom";
-import { Code2, Github, Home, Briefcase, Laptop, BarChart, User, ArrowRight } from "lucide-react";
+import {
+  Code2,
+  Github,
+  Briefcase,
+  Laptop,
+  BarChart,
+  User,
+  ArrowRight,
+  GitPullRequest,
+  Sparkles,
+  Flame,
+} from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 
-const Index = () => {
-  const { user, isLoading, githubData } = useAuth();
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08 },
+  },
+};
 
-  // Redirect to dashboard if already logged in
+const itemVariants = {
+  hidden: { y: 18, opacity: 0 },
+  visible: {
+    y: 0,
+    opacity: 1,
+    transition: { type: "spring", stiffness: 120, damping: 18 },
+  },
+};
+
+const TECH_STACK = [
+  { name: "React", tag: "UI" },
+  { name: "TypeScript", tag: "TS" },
+  { name: "Tailwind CSS", tag: "CSS" },
+  { name: "Supabase", tag: "DB" },
+  { name: "GitHub GraphQL", tag: "API" },
+  { name: "Recharts", tag: "VIZ" },
+  { name: "Framer Motion", tag: "FX" },
+  { name: "Shadcn UI", tag: "KIT" },
+];
+
+const Index = () => {
+  const { user, isLoading } = useAuth();
+
   if (user && !isLoading) {
     return <Navigate to="/dashboard" />;
   }
 
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { 
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
-    }
-  };
-  
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: { 
-      y: 0, 
-      opacity: 1,
-      transition: { type: "spring", stiffness: 100 }
-    }
-  };
-
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40">
+    <div className="min-h-screen flex flex-col bg-background antialiased">
+      {/* Header */}
+      <header className="border-b border-border/60 bg-background/85 backdrop-blur-md sticky top-0 z-40">
         <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Code2 className="h-6 w-6 text-primary" />
-            <span className="font-heading text-lg font-bold">DevScope</span>
-          </div>
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 ring-1 ring-primary/25">
+              <Code2 className="h-4.5 w-4.5 text-primary" />
+            </div>
+            <span className="font-heading text-lg font-bold tracking-tight">DevScope</span>
+          </Link>
           <div className="flex items-center gap-3">
             <ThemeToggle />
             <Link to="/login">
-              <Button size="sm" className="gap-1">
+              <Button size="sm" className="gap-1.5 font-medium">
                 <Github className="h-4 w-4" />
-                Login
+                Sign in
               </Button>
             </Link>
           </div>
         </div>
       </header>
-      
-      <main className="flex-1">
-        {/* Welcome Banner for logged-in users */}
-        {user && !isLoading && (
-          <section className="bg-gradient-to-r from-devscope-100 to-white py-8 dark:from-devscope-900/20 dark:to-devscope-900/5">
-            <div className="container">
-              <div className="flex items-center gap-4 flex-wrap">
-                <Avatar className="h-16 w-16 border-4 border-white dark:border-gray-800 shadow-lg">
-                  <AvatarImage src={githubData?.userData?.avatar_url || user.user_metadata?.avatar_url} />
-                  <AvatarFallback>
-                    {(user.user_metadata?.preferred_username || user.email)?.substring(0, 2).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <h2 className="text-2xl font-bold">Welcome, {user.user_metadata?.preferred_username || user.email?.split('@')[0]}!</h2>
-                  <p className="text-muted-foreground">Track your GitHub journey and showcase your developer profile</p>
-                  <div className="mt-2 flex gap-2">
-                    <Link to="/dashboard">
-                      <Button size="sm" className="gap-1">
-                        <BarChart className="h-4 w-4" />
-                        Dashboard
-                      </Button>
-                    </Link>
-                    <Link to={`/portfolio/${user.user_metadata?.preferred_username || user.email?.split('@')[0]}`}>
-                      <Button size="sm" variant="outline" className="gap-1">
-                        <User className="h-4 w-4" />
-                        My Profile
-                      </Button>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
 
-        <section className="py-16 md:py-24">
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="relative overflow-hidden py-20 md:py-28">
+          <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_rgba(139,92,246,0.16),_transparent_55%)]" />
           <div className="container flex flex-col items-center text-center">
-            <motion.div 
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 100 }}
-              className="mb-4 rounded-full bg-primary/10 p-4"
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+              className="mb-6"
             >
-              <Code2 className="h-8 w-8 text-primary" />
+              <Badge
+                variant="outline"
+                className="gap-1.5 rounded-full border-primary/30 bg-primary/5 px-3.5 py-1 font-mono text-xs font-medium text-primary"
+              >
+                <Sparkles className="h-3 w-3" />
+                Powered by GitHub GraphQL
+              </Badge>
             </motion.div>
-            <motion.h1 
-              initial={{ y: 20, opacity: 0 }}
+
+            <motion.h1
+              initial={{ y: 16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.1 }}
-              className="text-gradient mb-4 text-4xl font-bold leading-tight md:text-5xl lg:text-6xl"
+              transition={{ delay: 0.08, duration: 0.4 }}
+              className="font-heading mb-5 max-w-4xl text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] sm:text-5xl md:text-6xl lg:text-[4.25rem]"
             >
-              Visualize Your Developer Journey
+              Visualize Your{" "}
+              <span className="bg-gradient-to-r from-devscope-600 via-primary to-cyan-500 bg-clip-text text-transparent">
+                Developer Journey
+              </span>
             </motion.h1>
-            <motion.p 
-              initial={{ y: 20, opacity: 0 }}
+
+            <motion.p
+              initial={{ y: 16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="mb-8 max-w-[42rem] text-lg text-muted-foreground md:text-xl"
+              transition={{ delay: 0.16, duration: 0.4 }}
+              className="mb-9 max-w-[38rem] text-base leading-relaxed text-muted-foreground sm:text-lg"
             >
-              Track your GitHub contributions, analyze your coding patterns, and showcase your developer story with beautiful visualizations.
+              Track real GitHub commits, open-source pull requests, and coding streaks — and turn
+              them into a shareable developer portfolio in seconds.
             </motion.p>
-            <motion.div 
-              initial={{ y: 20, opacity: 0 }}
+
+            <motion.div
+              initial={{ y: 16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.3 }}
-              className="flex flex-col gap-4 sm:flex-row"
+              transition={{ delay: 0.24, duration: 0.4 }}
+              className="flex flex-col gap-3 sm:flex-row"
             >
               <Link to="/login">
-                <Button size="lg" className="w-full gap-2 sm:w-auto bg-gradient-to-r from-devscope-600 to-devscope-500 hover:from-devscope-700 hover:to-devscope-600">
-                  <Github className="h-5 w-5" />
-                  <span>Sign in with GitHub</span>
+                <Button
+                  size="lg"
+                  className="w-full gap-2 px-7 font-medium shadow-sm sm:w-auto bg-gradient-to-r from-devscope-600 to-devscope-500 hover:from-devscope-700 hover:to-devscope-600"
+                >
+                  <Github className="h-4.5 w-4.5" />
+                  <span>Continue with GitHub</span>
                 </Button>
               </Link>
+              <a href="#features">
+                <Button size="lg" variant="outline" className="w-full gap-2 px-6 font-medium sm:w-auto">
+                  <span>Explore Features</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </a>
+            </motion.div>
+
+            {/* Quick metrics strip */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.34 }}
+              className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-muted-foreground"
+            >
+              <span className="inline-flex items-center gap-1.5 font-mono">
+                <GitPullRequest className="h-3.5 w-3.5 text-primary" />
+                Real Open-Source PRs
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-mono">
+                <Flame className="h-3.5 w-3.5 text-orange-500" />
+                Live Streaks &amp; Rhythm
+              </span>
+              <span className="inline-flex items-center gap-1.5 font-mono">
+                <BarChart className="h-3.5 w-3.5 text-cyan-500" />
+                Instant Local Cache
+              </span>
             </motion.div>
           </div>
         </section>
-        
-        {/* About Me Section */}
-        <section className="py-16 bg-primary/5" id="about">
+
+        {/* Features Section */}
+        <section className="border-y border-border/60 bg-muted/30 py-20" id="features">
           <div className="container">
-            <motion.div 
+            <motion.div
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true, amount: 0.3 }}
+              viewport={{ once: true, amount: 0.25 }}
               variants={containerVariants}
-              className="flex flex-col md:flex-row items-center gap-12"
+              className="flex flex-col items-center gap-12 md:flex-row"
             >
               <div className="md:w-1/2">
-                <motion.div variants={itemVariants} className="mb-2">
-                  <Badge className="mb-4 text-sm">About DevScope</Badge>
+                <motion.div variants={itemVariants} className="mb-3">
+                  <span className="font-mono text-xs font-semibold uppercase tracking-widest text-primary">
+                    About DevScope
+                  </span>
                 </motion.div>
-                <motion.h2 variants={itemVariants} className="text-3xl font-bold mb-6">Developer Portfolio Platform Built For You</motion.h2>
-                <motion.p variants={itemVariants} className="text-muted-foreground mb-4">
-                  DevScope helps developers showcase their skills, track their GitHub activity, and create impressive portfolios to share with potential employers or clients.
+                <motion.h2
+                  variants={itemVariants}
+                  className="font-heading mb-5 text-3xl font-bold leading-tight tracking-[-0.02em] sm:text-4xl"
+                >
+                  A developer portfolio built from real work.
+                </motion.h2>
+                <motion.p
+                  variants={itemVariants}
+                  className="mb-4 text-base leading-relaxed text-muted-foreground"
+                >
+                  No fake estimates or stale spreadsheets. DevScope connects directly to GitHub
+                  GraphQL to surface your real daily contributions, private work, language volume,
+                  and open-source pull requests.
                 </motion.p>
-                <motion.p variants={itemVariants} className="text-muted-foreground mb-6">
-                  Whether you're a junior developer looking for your first role, or a senior developer showing off your latest projects, DevScope gives you the tools to highlight your best work.
+                <motion.p
+                  variants={itemVariants}
+                  className="mb-7 text-base leading-relaxed text-muted-foreground"
+                >
+                  Share a clean public link with recruiters, teammates, or clients — always fast
+                  and up to date.
                 </motion.p>
                 <motion.div variants={itemVariants}>
                   <Link to="/login">
-                    <Button className="gap-2">
+                    <Button className="gap-2 font-medium">
                       <User className="h-4 w-4" />
                       Create Your Portfolio
                     </Button>
                   </Link>
                 </motion.div>
               </div>
-              <motion.div 
+
+              <motion.div
                 variants={itemVariants}
-                className="md:w-1/2 bg-gradient-to-br from-devscope-100 to-white dark:from-devscope-900/30 dark:to-devscope-800/10 p-8 rounded-xl shadow-lg"
+                className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 md:w-1/2"
               >
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col items-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-                    <Github className="h-8 w-8 text-primary mb-2" />
-                    <h3 className="font-semibold">GitHub Integration</h3>
-                    <p className="text-xs text-center text-muted-foreground">Connect your GitHub account to display your activity</p>
+                {[
+                  {
+                    icon: Github,
+                    title: "GitHub GraphQL",
+                    desc: "Real commits, PRs, issues, and external OSS repos in one query.",
+                  },
+                  {
+                    icon: BarChart,
+                    title: "Analytics Dashboard",
+                    desc: "Daily activity calendar, 12-week trends, streaks, and peak hours.",
+                  },
+                  {
+                    icon: Briefcase,
+                    title: "Public Portfolio",
+                    desc: "Shareable profile showcasing projects, skills, and expertise.",
+                  },
+                  {
+                    icon: Laptop,
+                    title: "AI Summaries",
+                    desc: "Concise developer bios tailored from your actual repositories.",
+                  },
+                ].map(({ icon: Icon, title, desc }) => (
+                  <div
+                    key={title}
+                    className="rounded-xl border border-border/60 bg-card p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+                  >
+                    <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 ring-1 ring-primary/15">
+                      <Icon className="h-4 w-4 text-primary" />
+                    </div>
+                    <h3 className="font-heading mb-1 text-base font-semibold tracking-tight">
+                      {title}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-muted-foreground">{desc}</p>
                   </div>
-                  <div className="flex flex-col items-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-                    <BarChart className="h-8 w-8 text-primary mb-2" />
-                    <h3 className="font-semibold">Analytics Dashboard</h3>
-                    <p className="text-xs text-center text-muted-foreground">Visualize your coding patterns and contributions</p>
-                  </div>
-                  <div className="flex flex-col items-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-                    <Briefcase className="h-8 w-8 text-primary mb-2" />
-                    <h3 className="font-semibold">Portfolio Showcase</h3>
-                    <p className="text-xs text-center text-muted-foreground">Create beautiful project displays</p>
-                  </div>
-                  <div className="flex flex-col items-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
-                    <Laptop className="h-8 w-8 text-primary mb-2" />
-                    <h3 className="font-semibold">Custom Domains</h3>
-                    <p className="text-xs text-center text-muted-foreground">Use your own domain for your portfolio</p>
-                  </div>
-                </div>
+                ))}
               </motion.div>
             </motion.div>
           </div>
         </section>
-        
-        {/* Technologies Section */}
-        <section className="py-16" id="technologies">
+
+        {/* Tech Stack Section */}
+        <section className="py-20" id="technologies">
           <div className="container">
-            <motion.div 
+            <motion.div
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true, amount: 0.3 }}
+              viewport={{ once: true, amount: 0.25 }}
               variants={containerVariants}
-              className="text-center mb-12"
+              className="mb-12 text-center"
             >
-              <motion.div variants={itemVariants} className="mb-2 flex justify-center">
-                <Badge className="mb-4 text-sm">Technologies</Badge>
+              <motion.div variants={itemVariants} className="mb-3">
+                <span className="font-mono text-xs font-semibold uppercase tracking-widest text-primary">
+                  Tech Stack
+                </span>
               </motion.div>
-              <motion.h2 variants={itemVariants} className="text-3xl font-bold mb-4">Built With Modern Tech Stack</motion.h2>
-              <motion.p variants={itemVariants} className="max-w-2xl mx-auto text-muted-foreground">
-                DevScope leverages the latest web technologies to provide a seamless and responsive experience.
+              <motion.h2
+                variants={itemVariants}
+                className="font-heading mb-3 text-3xl font-bold tracking-[-0.02em] sm:text-4xl"
+              >
+                Built with modern tooling
+              </motion.h2>
+              <motion.p
+                variants={itemVariants}
+                className="mx-auto max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base"
+              >
+                Fast client caching, type-safe APIs, and accessible UI primitives designed for
+                clarity.
               </motion.p>
             </motion.div>
-            
-            <motion.div 
+
+            <motion.div
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true, amount: 0.3 }}
+              viewport={{ once: true, amount: 0.25 }}
               variants={containerVariants}
-              className="grid grid-cols-2 md:grid-cols-4 gap-6"
+              className="grid grid-cols-2 gap-4 sm:grid-cols-4"
             >
-              {[
-                { name: "React", icon: "⚛️", color: "bg-blue-100 dark:bg-blue-900/30" },
-                { name: "TypeScript", icon: "TS", color: "bg-blue-100 dark:bg-blue-900/30" },
-                { name: "Tailwind CSS", icon: "🎨", color: "bg-teal-100 dark:bg-teal-900/30" },
-                { name: "Supabase", icon: "⚡", color: "bg-green-100 dark:bg-green-900/30" },
-                { name: "GitHub API", icon: "🐙", color: "bg-purple-100 dark:bg-purple-900/30" },
-                { name: "Recharts", icon: "📊", color: "bg-red-100 dark:bg-red-900/30" },
-                { name: "Framer Motion", icon: "✨", color: "bg-indigo-100 dark:bg-indigo-900/30" },
-                { name: "Shadcn UI", icon: "🧩", color: "bg-gray-100 dark:bg-gray-800" },
-              ].map((tech, index) => (
+              {TECH_STACK.map((tech) => (
                 <motion.div
                   key={tech.name}
                   variants={itemVariants}
-                  className={`${tech.color} p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow`}
+                  className="group rounded-xl border border-border/60 bg-card p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
                 >
-                  <div className="text-2xl mb-2">{tech.icon}</div>
-                  <h3 className="font-semibold">{tech.name}</h3>
+                  <div className="mb-3 inline-flex rounded-md bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-primary">
+                    {tech.tag}
+                  </div>
+                  <h3 className="font-heading text-sm font-semibold tracking-tight">{tech.name}</h3>
                 </motion.div>
               ))}
             </motion.div>
           </div>
         </section>
-        
+
         {/* CTA Section */}
-        <section className="py-16 bg-gradient-to-r from-devscope-100 to-white dark:from-devscope-900/20 dark:to-devscope-900/5">
+        <section className="border-t border-border/60 bg-gradient-to-b from-muted/40 to-background py-20">
           <div className="container">
-            <motion.div 
+            <motion.div
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true, amount: 0.3 }}
               variants={containerVariants}
-              className="max-w-3xl mx-auto text-center"
+              className="mx-auto max-w-2xl text-center"
             >
-              <motion.h2 variants={itemVariants} className="text-3xl font-bold mb-4">Ready to showcase your developer journey?</motion.h2>
-              <motion.p variants={itemVariants} className="mb-8 text-muted-foreground">
-                Create your developer portfolio, track your GitHub activity, and share your coding story with the world.
+              <motion.h2
+                variants={itemVariants}
+                className="font-heading mb-4 text-3xl font-bold tracking-[-0.02em] sm:text-4xl"
+              >
+                Ready to share your coding story?
+              </motion.h2>
+              <motion.p
+                variants={itemVariants}
+                className="mb-8 text-base leading-relaxed text-muted-foreground"
+              >
+                Connect your GitHub account to launch your live analytics dashboard and public
+                developer portfolio.
               </motion.p>
-              <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4 justify-center">
+              <motion.div
+                variants={itemVariants}
+                className="flex flex-col justify-center gap-3 sm:flex-row"
+              >
                 <Link to="/login">
-                  <Button size="lg" className="gap-2 w-full sm:w-auto bg-gradient-to-r from-devscope-600 to-devscope-500 hover:from-devscope-700 hover:to-devscope-600">
-                    <Github className="h-5 w-5" />
-                    <span>Get Started Now</span>
-                  </Button>
-                </Link>
-                <Link to="/dashboard">
-                  <Button size="lg" variant="outline" className="gap-2 w-full sm:w-auto">
-                    <ArrowRight className="h-5 w-5" />
-                    <span>Explore Dashboard</span>
+                  <Button
+                    size="lg"
+                    className="w-full gap-2 px-7 font-medium sm:w-auto bg-gradient-to-r from-devscope-600 to-devscope-500 hover:from-devscope-700 hover:to-devscope-600"
+                  >
+                    <Github className="h-4.5 w-4.5" />
+                    <span>Get Started Free</span>
                   </Button>
                 </Link>
               </motion.div>
@@ -274,34 +348,30 @@ const Index = () => {
           </div>
         </section>
       </main>
-      
-      <footer className="border-t py-8">
+
+      <footer className="border-t border-border/60 py-8">
         <div className="container flex flex-col items-center justify-between gap-4 md:flex-row">
           <div className="flex items-center gap-2">
-            <Code2 className="h-5 w-5 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">© 2025 DevScope. All rights reserved.</span>
+            <Code2 className="h-4 w-4 text-primary" />
+            <span className="font-mono text-xs text-muted-foreground">
+              © 2026 DevScope. Built for developers.
+            </span>
           </div>
-          <div className="flex gap-6">
-            <a href="#about" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              About
+          <div className="flex gap-6 text-xs text-muted-foreground">
+            <a href="#features" className="hover:text-foreground transition-colors">
+              Features
             </a>
-            <a href="#technologies" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              Technologies
+            <a href="#technologies" className="hover:text-foreground transition-colors">
+              Tech Stack
             </a>
-            <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              Terms
-            </a>
-            <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              Privacy
-            </a>
-            <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              Contact
-            </a>
+            <Link to="/login" className="hover:text-foreground transition-colors">
+              Sign in
+            </Link>
           </div>
         </div>
       </footer>
     </div>
   );
-}
+};
 
 export default Index;

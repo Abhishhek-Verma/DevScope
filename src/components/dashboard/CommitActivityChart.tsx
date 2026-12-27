@@ -168,21 +168,24 @@ export function CommitActivityChart({ commitData, isLoading }: CommitActivityCha
       ) : (
         <div className="h-[300px]">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={filteredCommitData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
-              <XAxis dataKey="name" />
-              <YAxis allowDecimals={false} />
+            <BarChart data={filteredCommitData} margin={{ top: 8, right: 6, left: -14, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} vertical={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
               <RechartsTooltip
+                cursor={{ fill: "hsl(var(--primary) / 0.08)" }}
                 contentStyle={{
-                  borderRadius: "8px",
-                  background: "rgba(255, 255, 255, 0.95)",
-                  color: "#111827",
-                  boxShadow: "0 4px 10px rgba(0, 0, 0, 0.1)",
+                  borderRadius: "10px",
+                  background: "hsl(var(--popover))",
+                  color: "hsl(var(--popover-foreground))",
+                  border: "1px solid hsl(var(--border))",
+                  boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
+                  fontSize: "12px",
                 }}
                 formatter={(value) => [`${value} contribution${Number(value) !== 1 ? "s" : ""}`, "Count"]}
                 labelFormatter={(_, payload) => payload?.[0]?.payload?.date || ""}
               />
-              <Bar dataKey="commits" fill="#8b5cf6" radius={[4, 4, 0, 0]} animationDuration={600} />
+              <Bar dataKey="commits" fill="#8b5cf6" radius={[5, 5, 0, 0]} animationDuration={500} />
             </BarChart>
           </ResponsiveContainer>
         </div>

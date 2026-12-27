@@ -86,12 +86,22 @@ export function DashboardHeader() {
                 <AvatarFallback>{userData.name?.substring(0, 2) || 'GH'}</AvatarFallback>
               </Avatar>
               <div>
-                <h1 className="text-2xl font-bold">Welcome back, {userData.name || 'Developer'}!</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-2xl font-bold tracking-tight">Welcome back, {userData.name || 'Developer'}!</h1>
+                  {githubData?.source && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      {githubData.source === 'graphql' ? 'Live GraphQL' : 'REST fallback'}
+                    </span>
+                  )}
+                </div>
                 <p className="text-sm text-muted-foreground">
                   {userBio || "Here's what's happening with your GitHub activity"}
                 </p>
                 {formatLastSynced() && (
-                  <p className="text-xs text-muted-foreground/80 mt-0.5">{formatLastSynced()}</p>
+                  <p className="text-xs text-muted-foreground/80 mt-0.5">
+                    {formatLastSynced()}{isGitHubDataLoading ? ' · Refreshing…' : ''}
+                  </p>
                 )}
               </div>
             </div>

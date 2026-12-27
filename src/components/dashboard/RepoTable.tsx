@@ -63,7 +63,7 @@ export function RepoTable({ repositories, username }: RepoTableProps) {
         </Button>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -105,15 +105,16 @@ export function RepoTable({ repositories, username }: RepoTableProps) {
                         {repo.forks_count}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right font-medium text-primary">
+                    <TableCell className="text-right font-semibold text-primary tabular-nums">
                       {repo.contributions}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button 
-                        size="icon" 
-                        variant="ghost" 
-                        className="h-8 w-8 opacity-0 transition-opacity group-hover:opacity-100"
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8 opacity-60 transition-opacity group-hover:opacity-100"
                         onClick={() => window.open(repo.html_url, '_blank')}
+                        aria-label={`Open ${repo.name} on GitHub`}
                       >
                         <ArrowUpRight className="h-4 w-4" />
                       </Button>
