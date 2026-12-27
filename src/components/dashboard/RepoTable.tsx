@@ -15,9 +15,10 @@ import { GitHubRepo } from "@/hooks/useGitHubData";
 
 interface RepoTableProps {
   repositories: GitHubRepo[];
+  username?: string;
 }
 
-export function RepoTable({ repositories }: RepoTableProps) {
+export function RepoTable({ repositories, username }: RepoTableProps) {
   const getLanguageColor = (language: string) => {
     const colors: Record<string, string> = {
       JavaScript: "bg-yellow-500",
@@ -46,7 +47,17 @@ export function RepoTable({ repositories }: RepoTableProps) {
             Your most contributed repositories
           </CardDescription>
         </div>
-        <Button variant="outline" size="sm" className="h-8 gap-1">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 gap-1"
+          onClick={() => {
+            const url = username
+              ? `https://github.com/${username}?tab=repositories`
+              : "https://github.com";
+            window.open(url, "_blank");
+          }}
+        >
           <Github className="h-3.5 w-3.5" />
           <span>View All</span>
         </Button>
@@ -67,7 +78,7 @@ export function RepoTable({ repositories }: RepoTableProps) {
             <TableBody>
               {repositories.length > 0 ? (
                 repositories.map((repo) => (
-                  <TableRow key={repo.name} className="group">
+                  <TableRow key={repo.id || repo.name} className="group">
                     <TableCell className="font-medium">
                       <div className="flex flex-col">
                         <span className="font-medium">{repo.name}</span>

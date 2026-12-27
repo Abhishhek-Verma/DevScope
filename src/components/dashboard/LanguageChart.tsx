@@ -1,34 +1,32 @@
-
 import { Code2 } from "lucide-react";
-import { 
+import {
   PieChart as RePieChart,
   Pie,
   Cell,
   Tooltip as RechartsTooltip,
-  ResponsiveContainer
+  ResponsiveContainer,
 } from "recharts";
-import { Button } from "@/components/ui/button";
 import { ChartContainer } from "@/components/dashboard/ChartContainer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { calculateLanguageData } from "./LanguageUtils";
+import { GitHubLanguage } from "@/services/githubApiService";
 
 interface LanguageChartProps {
   repositories: any[];
+  languages?: GitHubLanguage[];
   isLoading: boolean;
 }
 
-export function LanguageChart({ repositories, isLoading }: LanguageChartProps) {
-  const languageData = calculateLanguageData(repositories);
+export function LanguageChart({ repositories, languages, isLoading }: LanguageChartProps) {
+  const languageData = languages && languages.length > 0 ? languages : calculateLanguageData(repositories);
 
   return (
     <ChartContainer
       title="Top Languages"
-      description="Distribution of programming languages in your repositories"
-      action={
-        <Button variant="ghost" size="sm" className="gap-1">
-          <Code2 className="h-3.5 w-3.5" />
-          <span className="text-xs">Details</span>
-        </Button>
+      description={
+        languages?.some((l) => (l.bytes || 0) > 0)
+          ? "Code volume distribution across your repositories"
+          : "Distribution of programming languages in your repositories"
       }
     >
       {isLoading ? (
@@ -56,18 +54,19 @@ export function LanguageChart({ repositories, isLoading }: LanguageChartProps) {
                   outerRadius={100}
                   paddingAngle={2}
                   dataKey="value"
-                  animationDuration={1500}
+                  animationDuration={800}
                 >
                   {languageData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
-                <RechartsTooltip 
+                <RechartsTooltip
                   formatter={(value, name) => [`${value}%`, name]}
-                  contentStyle={{ 
+                  contentStyle={{
                     borderRadius: "8px",
-                    background: "rgba(255, 255, 255, 0.8)",
-                    boxShadow: "0 4px 10px rgba(0, 0, 0, 0.1)"
+                    background: "rgba(255, 255, 255, 0.95)",
+                    color: "#111827",
+                    boxShadow: "0 4px 10px rgba(0, 0, 0, 0.1)",
                   }}
                 />
               </RePieChart>

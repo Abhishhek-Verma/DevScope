@@ -1,6 +1,5 @@
-
 import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Heart, BookMarked, FileText, CheckCircle2, Trophy, Star, GitMerge, LucideIcon } from "lucide-react";
 import { GoalsCard, Goal } from "./GoalsCard";
 import { AchievementsCard, Achievement } from "./AchievementsCard";
@@ -14,9 +13,9 @@ const containerVariants = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.1
-    }
-  }
+      staggerChildren: 0.1,
+    },
+  },
 };
 
 const itemVariants = {
@@ -24,11 +23,10 @@ const itemVariants = {
   visible: {
     y: 0,
     opacity: 1,
-    transition: { type: "spring", stiffness: 100 }
-  }
+    transition: { type: "spring", stiffness: 100 },
+  },
 };
 
-// Icon map to avoid serialization issues with localStorage
 const ICON_MAP: Record<string, LucideIcon> = {
   Heart,
   BookMarked,
@@ -36,179 +34,190 @@ const ICON_MAP: Record<string, LucideIcon> = {
   CheckCircle2,
   Trophy,
   GitMerge,
-  FileText
+  FileText,
 };
 
-// Serializable goal format for localStorage
-interface SavedGoal {
-  name: string;
-  current: number;
-  target: number;
-  iconName: string;
-}
+const getDefaultGoals = (): Goal[] => [
+  { name: "Commit Contributions", current: 0, target: 500, icon: Heart },
+  { name: "Public Repositories", current: 0, target: 20, icon: BookMarked },
+  { name: "GitHub Stars", current: 0, target: 100, icon: Star },
+  { name: "Code Reviews", current: 0, target: 50, icon: CheckCircle2 },
+];
 
 export function GoalsTab() {
-  const { githubData, user } = useAuth();
-  const { repositories, contributions } = useGitHubData();
+  const { user } = useAuth();
+  const { repositories, contributions, stats } = useGitHubData();
 
-  // Calculate real metrics from GitHub data
-  const totalCommits = contributions.reduce((sum, item) => sum + item.count, 0);
-  const totalRepos = repositories.length;
-  const totalStars = repositories.reduce((sum, repo) => sum + repo.stargazers_count, 0);
-  
-  // Default goals
-  const getDefaultGoals = (): Goal[] => [
-    { name: "Commit Contributions", current: 0, target: 500, icon: Heart },
-    { name: "Public Repositories", current: 0, target: 20, icon: BookMarked },
-    { name: "GitHub Stars", current: 0, target: 100, icon: Star },
-    { name: "Code Reviews", current: 0, target: 50, icon: CheckCircle2 }
-  ];
+  const totalCommits = stats?.totalCommits ?? contributions.reduce((sum, item) => sum + item.count, 0);
+  const totalRepos = stats?.publicRepos ?? repositories.filter((r) => !r.private).length;
+  const totalStars = repositories
+    .filter((r) => !r.private)
+    .reduce((sum, repo) => sum + (repo.stargazers_count || 0), 0);
+  const totalReviews = stats?.totalReviews ?? 0;
 
   const [goalsData, setGoalsData] = useState<Goal[]>(getDefaultGoals());
-  const [isLoadingGoals, setIsLoadingGoals] = useState(true);
+  const [goalsLoaded, setGoalsLoaded] = useState(false);
+  const lastSavedKeyRef = useRef<string>("");
 
-  // Load goals from database
+  // 1. Load saved goals from database first
   useEffect(() => {
+    let cancelled = false;
     async function loadGoals() {
       if (!user?.id) {
-        setIsLoadingGoals(false);
+        setGoalsLoaded(true);
         return;
       }
-      
+
       try {
         const dbGoals = await getUserGoals(user.id);
-        
-        if (dbGoals.length > 0) {
-          const loadedGoals: Goal[] = dbGoals.map(g => ({
-            name: g.goal_name,
-            current: g.current_value || 0,
-            target: g.target_value,
-            icon: ICON_MAP[g.icon_name || 'Heart'] || Heart
-          }));
-          setGoalsData(loadedGoals);
+        if (!cancelled && dbGoals.length > 0) {
+          setGoalsData(
+            dbGoals.map((g) => ({
+              name: g.goal_name,
+              current: g.current_value || 0,
+              target: g.target_value,
+              icon: ICON_MAP[g.icon_name || "Heart"] || Heart,
+            }))
+          );
         }
-      } catch (error) {
-        toast.error('Failed to load goals');
+      } catch {
+        if (!cancelled) toast.error("Failed to load goals");
       } finally {
-        setIsLoadingGoals(false);
+        if (!cancelled) setGoalsLoaded(true);
       }
     }
-    
-    loadGoals();
-  }, [user]);
 
-  // Save goals to database
+    loadGoals();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
   const saveGoals = async (goals: Goal[]) => {
     if (!user?.id) return;
-    
     try {
-      const dbGoals: UserGoal[] = goals.map(g => {
-        const iconName = Object.keys(ICON_MAP).find(key => ICON_MAP[key] === g.icon) || 'Heart';
+      const dbGoals: UserGoal[] = goals.map((g) => {
+        const iconName = Object.keys(ICON_MAP).find((key) => ICON_MAP[key] === g.icon) || "Heart";
         return {
           user_id: user.id,
           goal_name: g.name,
           target_value: g.target,
           current_value: g.current,
           icon_name: iconName,
-          is_completed: g.current >= g.target
+          is_completed: g.current >= g.target,
         };
       });
-      
       await saveUserGoals(user.id, dbGoals);
-    } catch (error) {
-      toast.error('Failed to save goals');
+    } catch {
+      toast.error("Failed to save goals");
     }
   };
 
-  // Add new goal handler
   const handleAddGoal = async (name: string, target: number) => {
-    const newGoal: Goal = {
-      name,
-      current: 0,
-      target,
-      icon: Trophy
-    };
+    const newGoal: Goal = { name, current: 0, target, icon: Trophy };
     const updatedGoals = [...goalsData, newGoal];
     setGoalsData(updatedGoals);
     await saveGoals(updatedGoals);
   };
 
-  // Update goals with real GitHub data
+  // 2. Only sync metrics AFTER goals are loaded AND GitHub stats exist
   useEffect(() => {
-    const updatedGoals = goalsData.map(goal => {
-      switch (goal.name) {
-        case "Commit Contributions":
-          return { ...goal, current: totalCommits };
-        case "Public Repositories":
-          return { ...goal, current: totalRepos };
-        case "GitHub Stars":
-          return { ...goal, current: totalStars };
-        default:
-          return goal;
-      }
-    });
-    
-    setGoalsData(updatedGoals);
-    saveGoals(updatedGoals);
-  }, [totalCommits, totalRepos, totalStars]);
+    if (!goalsLoaded || !stats) return;
 
-  // Calculate achievements based on real data
+    const metricsKey = `${totalCommits}|${totalRepos}|${totalStars}|${totalReviews}`;
+    if (lastSavedKeyRef.current === metricsKey) return;
+
+    setGoalsData((prev) => {
+      let changed = false;
+      const updated = prev.map((goal) => {
+        let nextCurrent = goal.current;
+        if (goal.name === "Commit Contributions") nextCurrent = totalCommits;
+        else if (goal.name === "Public Repositories") nextCurrent = totalRepos;
+        else if (goal.name === "GitHub Stars") nextCurrent = totalStars;
+        else if (goal.name === "Code Reviews") nextCurrent = totalReviews;
+
+        if (nextCurrent !== goal.current) {
+          changed = true;
+          return { ...goal, current: nextCurrent };
+        }
+        return goal;
+      });
+
+      if (changed) {
+        lastSavedKeyRef.current = metricsKey;
+        saveGoals(updated);
+      } else {
+        lastSavedKeyRef.current = metricsKey;
+      }
+      return updated;
+    });
+  }, [goalsLoaded, stats, totalCommits, totalRepos, totalStars, totalReviews]);
+
   const calculateAchievements = (): Achievement[] => {
     const achievements: Achievement[] = [];
-    
-    // Check for consistent contributor (commits in last 30 days)
-    const last30Days = contributions.slice(0, 30);
-    const daysWithCommits = last30Days.filter(day => day.count > 0).length;
-    if (daysWithCommits >= 20) {
+
+    const recent30 = [...contributions]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 30);
+    const daysWithCommits = recent30.filter((day) => day.count > 0).length;
+    if (daysWithCommits >= 15) {
       achievements.push({
         title: "Consistent Contributor",
         description: `Active for ${daysWithCommits} of the last 30 days`,
         icon: Trophy,
-        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
       });
     }
-    
-    // Check for popular repository
-    const popularRepos = repositories.filter(repo => repo.stargazers_count >= 10);
+
+    const popularRepos = repositories.filter((repo) => (repo.stargazers_count || 0) >= 10);
     if (popularRepos.length > 0) {
-      const mostStarred = popularRepos.reduce((max, repo) => 
+      const mostStarred = popularRepos.reduce((max, repo) =>
         repo.stargazers_count > max.stargazers_count ? repo : max
       );
       achievements.push({
         title: "Popular Repository",
         description: `${mostStarred.name} reached ${mostStarred.stargazers_count} stars`,
         icon: Star,
-        date: new Date(mostStarred.updated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        date: new Date(mostStarred.updated_at).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        }),
       });
     }
-    
-    // Check for total commits milestone
+
     if (totalCommits >= 100) {
       achievements.push({
         title: "Commit Century",
-        description: `Reached ${totalCommits} total contributions`,
+        description: `Reached ${totalCommits} commits in the last year`,
         icon: GitMerge,
-        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
       });
     }
-    
-    // If no achievements yet, show encouragement
+
+    if ((stats?.openSourceRepoCount || 0) > 0) {
+      achievements.push({
+        title: "Open-Source Contributor",
+        description: `Contributed to ${stats?.openSourceRepoCount} external repositor${stats?.openSourceRepoCount === 1 ? "y" : "ies"}`,
+        icon: CheckCircle2,
+        date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+      });
+    }
+
     if (achievements.length === 0) {
       achievements.push({
         title: "Getting Started",
         description: "Keep contributing to unlock achievements!",
         icon: Trophy,
-        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
       });
     }
-    
+
     return achievements;
   };
 
-  const achievements = calculateAchievements();
-
   return (
-    <motion.div 
+    <motion.div
       initial="hidden"
       animate="visible"
       variants={containerVariants}
@@ -217,9 +226,9 @@ export function GoalsTab() {
       <motion.div variants={itemVariants} className="lg:col-span-2">
         <GoalsCard goals={goalsData} onAddGoal={handleAddGoal} />
       </motion.div>
-      
+
       <motion.div variants={itemVariants}>
-        <AchievementsCard achievements={achievements} />
+        <AchievementsCard achievements={calculateAchievements()} />
       </motion.div>
     </motion.div>
   );

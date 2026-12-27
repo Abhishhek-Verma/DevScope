@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { getLatestAISummary, saveAISummary } from "@/integrations/supabase/database";
 import { Navigate } from "react-router-dom";
 
 export default function AISummary() {
@@ -19,20 +20,12 @@ export default function AISummary() {
       if (!user) return;
       
       try {
-        const { data, error } = await supabase
-          .from('summaries')
-          .select('content')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false })
-          .limit(1);
-          
-        if (error) throw error;
-        
-        if (data && data.length > 0) {
-          setSummary(data[0].content);
+        const saved = await getLatestAISummary(user.id);
+        if (saved?.content) {
+          setSummary(saved.content);
         }
-      } catch (error) {
-        // Silently fail
+      } catch {
+        // Silently ignore if no summary exists yet
       }
     }
     
@@ -53,21 +46,22 @@ export default function AISummary() {
     
     try {
       const { data, error } = await supabase.functions.invoke('generate-summary', {
-        body: { githubData },
+        body: { githubData, userData: githubData.userData },
       });
       
       if (error) throw error;
       
       if (data && data.summary) {
         setSummary(data.summary);
-        
-        await supabase
-          .from('summaries')
-          .upsert({
+
+        if (user?.id) {
+          await saveAISummary({
             user_id: user.id,
             content: data.summary,
+            generation_type: 'local',
           });
-          
+        }
+
         toast.success("AI summary generated and saved!");
       } else {
         throw new Error("No summary returned from the API");

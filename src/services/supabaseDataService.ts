@@ -172,56 +172,44 @@ export const supabaseDataService = {
 
   // Store monthly stats with comprehensive data
   async storeMonthlyStats(
-    monthlyActivity: Record<string, { commits: number; prs: number; issues: number }>,
+    monthlyActivity: Array<{ year: number; month: number; commits: number; prs: number; issues: number }>,
     userId: string
   ) {
     try {
-      const currentYear = new Date().getFullYear();
-      const monthMap: Record<string, number> = {
-        Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6,
-        Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12,
-      };
-
-      const statsData = Object.entries(monthlyActivity).map(([month, stats]) => ({
+      const statsData = monthlyActivity.map((item) => ({
         user_id: userId,
-        year: currentYear,
-        month: monthMap[month] || 1,
-        total_commits: stats.commits,
-        total_prs: stats.prs,
-        total_issues: stats.issues,
+        year: item.year,
+        month: item.month + 1,
+        total_commits: item.commits,
+        total_prs: item.prs,
+        total_issues: item.issues,
       }));
 
-      // Delete old stats for current year
-      await supabase
-        .from("monthly_stats")
-        .delete()
-        .eq("user_id", userId)
-        .eq("year", currentYear);
+      if (statsData.length === 0) return;
 
-      // Insert new stats
       const { error } = await supabase
         .from("monthly_stats")
-        .insert(statsData);
+        .upsert(statsData, { onConflict: "user_id,year,month" });
 
       if (error) {
-        throw error;
+        console.warn("[supabaseDataService] storeMonthlyStats failed:", error.message);
       }
     } catch (error) {
-      // Silently fail
+      console.warn("[supabaseDataService] storeMonthlyStats error:", error);
     }
   },
 
-  // Store comprehensive GitHub data (NEW - handles all data types)
+  // Store comprehensive GitHub data
   async storeComprehensiveData(data: ComprehensiveGitHubData, userId: string) {
     try {
       await Promise.all([
         this.storeUserProfile(data.profile, userId),
         this.storeRepositories(data.repositories, userId),
         this.storeActivityLogs(data.events, userId),
-        this.storeMonthlyStats(data.stats.monthlyActivity, userId),
+        this.storeMonthlyStats(data.monthlyActivity, userId),
       ]);
     } catch (error) {
-      // Silently fail
+      console.warn("[supabaseDataService] storeComprehensiveData error:", error);
     }
   },
 

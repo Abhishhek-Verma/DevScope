@@ -45,9 +45,20 @@ export function DashboardHeader() {
     }
   }, [userData, repositories]);
 
-  const handleRefresh = () => {
-    refreshGitHubData();
-    toast.success("Syncing GitHub data...");
+  const handleRefresh = async () => {
+    toast.info("Syncing fresh GitHub data...");
+    await refreshGitHubData(true);
+    toast.success("GitHub data synced!");
+  };
+
+  const formatLastSynced = () => {
+    if (!githubData?.fetchedAt) return null;
+    const mins = Math.floor((Date.now() - new Date(githubData.fetchedAt).getTime()) / 60000);
+    if (mins < 1) return "Synced just now";
+    if (mins === 1) return "Synced 1m ago";
+    if (mins < 60) return `Synced ${mins}m ago`;
+    const hours = Math.floor(mins / 60);
+    return `Synced ${hours}h ago`;
   };
 
   return (
@@ -59,7 +70,7 @@ export function DashboardHeader() {
     >
       <div className="absolute inset-0 bg-gradient-to-r from-devscope-100 to-white dark:from-devscope-900/20 dark:to-devscope-900/5 z-0"></div>
       <div className="relative z-10 p-6">
-        {isLoading || isGitHubDataLoading ? (
+        {(isLoading || isGitHubDataLoading) && !githubData ? (
           <div className="flex items-center gap-4">
             <Skeleton className="h-14 w-14 rounded-full" />
             <div className="space-y-2">
@@ -79,6 +90,9 @@ export function DashboardHeader() {
                 <p className="text-sm text-muted-foreground">
                   {userBio || "Here's what's happening with your GitHub activity"}
                 </p>
+                {formatLastSynced() && (
+                  <p className="text-xs text-muted-foreground/80 mt-0.5">{formatLastSynced()}</p>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 mt-4 md:mt-0">
